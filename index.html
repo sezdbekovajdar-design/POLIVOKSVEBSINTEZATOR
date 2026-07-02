@@ -1,0 +1,546 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>ПОЛИВОКС — веб-синтезатор</title>
+<style>
+:root{
+  --bg-page:#0d0d0d;
+  --panel-1:#2b2b2e;
+  --panel-2:#1a1a1c;
+  --panel-border:#050505;
+  --accent:#e07b39;
+  --accent-dim:#8a4d24;
+  --red:#d63b2f;
+  --cream:#e8e2d0;
+  --module-bg:#232326;
+  --module-border:#0a0a0a;
+  --knob-1:#3a3a3d;
+  --knob-2:#1c1c1e;
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;background:var(--bg-page);}
+body{font-family:'Courier New',monospace;-webkit-tap-highlight-color:transparent;}
+.page{max-width:920px;margin:0 auto;padding:16px 10px 40px;}
+ 
+.synth-panel{
+  background:linear-gradient(160deg,var(--panel-1),var(--panel-2));
+  border:2px solid var(--panel-border);
+  border-radius:10px;
+  padding:18px 26px;
+  position:relative;
+  box-shadow:0 10px 40px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.05);
+}
+.synth-panel::before,.synth-panel::after{
+  content:'';
+  position:absolute; top:8px; bottom:8px; width:12px;
+  background:repeating-linear-gradient(45deg,#000 0 4px,#333 4px 8px);
+  border-radius:3px;
+}
+.synth-panel::before{left:3px;}
+.synth-panel::after{right:3px;}
+ 
+.top-bar{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:4px;}
+.brand h1{font-family:'Arial Narrow',Arial,sans-serif;font-weight:800;letter-spacing:4px;font-size:26px;color:var(--cream);margin:0;}
+.tagline{font-size:11px;color:var(--accent);letter-spacing:1px;margin:2px 0 0;text-transform:uppercase;}
+.credit{font-size:10px;color:#8a8a80;margin:0 0 14px;line-height:1.5;max-width:520px;}
+ 
+.power-unit{display:flex;align-items:center;gap:10px;flex-shrink:0;}
+.led{width:12px;height:12px;border-radius:50%;background:#3a1010;box-shadow:inset 0 0 2px #000;transition:.2s;}
+.led.lit{background:var(--red);box-shadow:0 0 8px 2px var(--red), inset 0 0 3px #fff;}
+.power-btn{font-family:inherit;font-weight:bold;letter-spacing:1px;background:var(--knob-1);color:var(--cream);border:2px solid #000;border-radius:6px;padding:9px 14px;cursor:pointer;font-size:12px;}
+.power-btn:active{transform:translateY(1px);}
+ 
+.modules{display:flex;flex-wrap:wrap;gap:12px;}
+.module{background:var(--module-bg);border:1px solid var(--module-border);border-radius:6px;padding:10px 12px 14px;box-shadow:inset 0 0 6px rgba(0,0,0,.5);flex:1 1 190px;min-width:170px;}
+.module h2{font-size:11px;letter-spacing:1.5px;color:var(--accent);text-transform:uppercase;margin:0 0 8px;border-bottom:1px solid #000;padding-bottom:4px;font-weight:normal;}
+ 
+.btn-row{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px;}
+.pbtn{font-family:inherit;font-size:9px;letter-spacing:.5px;background:#141416;color:#9a9a90;border:1px solid #000;border-radius:3px;padding:5px 6px;cursor:pointer;}
+.pbtn.active{background:var(--accent-dim);color:var(--cream);border-color:var(--accent);}
+ 
+.knob-row{display:flex;flex-wrap:wrap;gap:12px;}
+.knob{display:flex;flex-direction:column;align-items:center;width:54px;user-select:none;}
+.knob-cap{width:42px;height:42px;border-radius:50%;background:radial-gradient(circle at 35% 30%,var(--knob-1),var(--knob-2));border:2px solid #000;box-shadow:0 2px 3px rgba(0,0,0,.6);position:relative;cursor:grab;touch-action:none;}
+.knob-cap:active{cursor:grabbing;}
+.knob-indicator{position:absolute;top:2px;left:50%;width:2px;height:19px;background:var(--cream);transform-origin:50% 100%;margin-left:-1px;border-radius:1px;}
+.knob-indicator::after{content:'';position:absolute;top:-1px;left:-1.5px;width:5px;height:5px;border-radius:50%;background:var(--accent);}
+.knob-label{font-size:8px;color:#c8c4b4;letter-spacing:.5px;margin-top:5px;text-align:center;text-transform:uppercase;}
+.knob-value{font-size:9px;color:var(--accent);margin-top:1px;}
+ 
+.module-output canvas{width:100%;height:70px;background:#0a0f0a;border:1px solid #000;border-radius:4px;display:block;margin-bottom:10px;}
+ 
+.keyboard-section{display:flex;align-items:center;gap:6px;margin:18px 0 6px;}
+.scroll-btn{background:var(--knob-1);color:var(--cream);border:1px solid #000;border-radius:4px;padding:10px 8px;cursor:pointer;font-size:12px;flex-shrink:0;}
+.keyboard-wrapper{overflow-x:auto;flex:1;border-radius:4px;-webkit-overflow-scrolling:touch;}
+.keyboard{position:relative;height:128px;}
+.key{position:absolute;top:0;box-sizing:border-box;border:1px solid #000;border-radius:0 0 4px 4px;touch-action:none;}
+.key.white{width:32px;height:126px;background:linear-gradient(#f5f2e8,#dcd6c4);z-index:1;}
+.key.white.active{background:linear-gradient(var(--accent),#c46a2e);}
+.key.black{width:20px;height:80px;background:#141416;z-index:2;}
+.key.black.active{background:var(--accent-dim);}
+ 
+.hint{font-size:10px;color:#7a7a70;margin:4px 0 0;line-height:1.5;}
+ 
+.synth-panel.powered-off .knob-cap,.synth-panel.powered-off .key,.synth-panel.powered-off .pbtn{pointer-events:none;opacity:.4;filter:grayscale(.7);}
+ 
+@media (max-width:480px){
+  .brand h1{font-size:20px;letter-spacing:2px;}
+  .synth-panel{padding:16px 16px;}
+}
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="synth-panel">
+    <div class="top-bar">
+      <div class="brand">
+        <h1>ПОЛИВОКС</h1>
+        <p class="tagline">аналоговый веб-синтезатор</p>
+      </div>
+      <div class="power-unit">
+        <div class="led" id="led"></div>
+        <button class="power-btn" id="powerBtn" type="button">PWR</button>
+      </div>
+    </div>
+    <p class="credit">дань уважения советскому синтезатору «Поливокс» — завод «Форманта», Качканар, 1982–1990. веб-трибьют на Web Audio API, не копия схемотехники.</p>
+ 
+    <div class="modules">
+      <div class="module" data-module="osc1">
+        <h2>Генератор 1</h2>
+        <div class="btn-row" data-group-target="osc1Wave"></div>
+        <div class="knob-row" data-group-target="osc1"></div>
+      </div>
+      <div class="module" data-module="osc2">
+        <h2>Генератор 2</h2>
+        <div class="btn-row" data-group-target="osc2Wave"></div>
+        <div class="knob-row" data-group-target="osc2"></div>
+      </div>
+      <div class="module" data-module="noise">
+        <h2>Шум</h2>
+        <div class="knob-row" data-group-target="noise"></div>
+      </div>
+      <div class="module" data-module="filter">
+        <h2>Фильтр</h2>
+        <div class="btn-row" data-group-target="filterMode"></div>
+        <div class="knob-row" data-group-target="filter"></div>
+      </div>
+      <div class="module" data-module="lfo">
+        <h2>Модулятор</h2>
+        <div class="btn-row" data-group-target="lfoWave"></div>
+        <div class="btn-row" data-group-target="lfoTarget"></div>
+        <div class="knob-row" data-group-target="lfo"></div>
+      </div>
+      <div class="module" data-module="feg">
+        <h2>Огибающая фильтра</h2>
+        <div class="knob-row" data-group-target="feg"></div>
+      </div>
+      <div class="module" data-module="aeg">
+        <h2>Огибающая громкости</h2>
+        <div class="knob-row" data-group-target="aeg"></div>
+      </div>
+      <div class="module module-output" data-module="master">
+        <h2>Выход</h2>
+        <canvas id="scope" width="220" height="80"></canvas>
+        <div class="knob-row" data-group-target="master"></div>
+      </div>
+    </div>
+ 
+    <div class="keyboard-section">
+      <button class="scroll-btn" id="scrollLeft" type="button">◀</button>
+      <div class="keyboard-wrapper" id="keyboardWrapper">
+        <div class="keyboard" id="keyboard"></div>
+      </div>
+      <button class="scroll-btn" id="scrollRight" type="button">▶</button>
+    </div>
+    <p class="hint">клавиши A S D F G H J K (белые) и W E T Y U (чёрные) играют ноту C4–C5.<br>сначала включи питание (PWR), звук требует касания экрана.</p>
+  </div>
+</div>
+ 
+<script>
+(function(){
+  'use strict';
+  var NOTE_NAMES=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+  function freqOf(noteId){
+    var m=noteId.match(/^([A-G]#?)(\d)$/);
+    var name=m[1], oct=parseInt(m[2],10);
+    var idx=NOTE_NAMES.indexOf(name);
+    var semi=(oct-4)*12+(idx-9);
+    return 440*Math.pow(2, semi/12);
+  }
+ 
+  var KNOBS=[
+    {id:'osc1Tune',label:'ТОН',group:'osc1',min:-50,max:50,value:0,fmt:function(v){return Math.round(v)+'¢';}},
+    {id:'osc2Detune',label:'ДЕТЮН',group:'osc2',min:-24,max:24,step:1,value:7,fmt:function(v){return (v>0?'+':'')+Math.round(v);}},
+    {id:'oscMix',label:'МИКС',group:'osc2',min:0,max:100,value:35,fmt:function(v){return Math.round(v)+'%';}},
+    {id:'noiseLevel',label:'УРОВЕНЬ',group:'noise',min:0,max:100,value:0,fmt:function(v){return Math.round(v)+'%';}},
+    {id:'cutoff',label:'СРЕЗ',group:'filter',min:100,max:8000,value:3000,log:true,fmt:function(v){return Math.round(v)+'Гц';}},
+    {id:'resonance',label:'РЕЗОНАНС',group:'filter',min:0.1,max:20,value:2,fmt:function(v){return v.toFixed(1);}},
+    {id:'lfoRate',label:'СКОРОСТЬ',group:'lfo',min:0.1,max:20,value:5,log:true,fmt:function(v){return v.toFixed(1)+'Гц';}},
+    {id:'lfoDepth',label:'ГЛУБИНА',group:'lfo',min:0,max:100,value:0,fmt:function(v){return Math.round(v)+'%';}},
+    {id:'fegAttack',label:'АТАКА',group:'feg',min:0.01,max:2,value:0.05,log:true,fmt:function(v){return v.toFixed(2)+'с';}},
+    {id:'fegDecay',label:'СПАД',group:'feg',min:0.01,max:2,value:0.3,log:true,fmt:function(v){return v.toFixed(2)+'с';}},
+    {id:'fegAmount',label:'ГЛУБИНА',group:'feg',min:0,max:100,value:50,fmt:function(v){return Math.round(v)+'%';}},
+    {id:'aegAttack',label:'АТАКА',group:'aeg',min:0.01,max:2,value:0.01,log:true,fmt:function(v){return v.toFixed(2)+'с';}},
+    {id:'aegDecay',label:'СПАД',group:'aeg',min:0.01,max:2,value:0.15,log:true,fmt:function(v){return v.toFixed(2)+'с';}},
+    {id:'aegSustain',label:'УРОВЕНЬ',group:'aeg',min:0,max:100,value:70,fmt:function(v){return Math.round(v)+'%';}},
+    {id:'aegRelease',label:'ЗАТУХАНИЕ',group:'aeg',min:0.01,max:3,value:0.3,log:true,fmt:function(v){return v.toFixed(2)+'с';}},
+    {id:'masterVol',label:'ГРОМКОСТЬ',group:'master',min:0,max:100,value:60,fmt:function(v){return Math.round(v)+'%';}}
+  ];
+ 
+  var BUTTON_GROUPS=[
+    {id:'osc1Wave',options:[{v:'sawtooth',l:'ПИЛА'},{v:'square',l:'КВАДР'},{v:'triangle',l:'ТРЕУГ'},{v:'sine',l:'СИНУС'}],value:'sawtooth'},
+    {id:'osc2Wave',options:[{v:'square',l:'КВАДР'},{v:'sawtooth',l:'ПИЛА'},{v:'triangle',l:'ТРЕУГ'},{v:'sine',l:'СИНУС'}],value:'square'},
+    {id:'filterMode',options:[{v:'lowpass',l:'ФНЧ'},{v:'bandpass',l:'ПФ'}],value:'lowpass'},
+    {id:'lfoWave',options:[{v:'sine',l:'СИНУС'},{v:'triangle',l:'ТРЕУГ'},{v:'square',l:'КВАДР'},{v:'sawtooth',l:'ПИЛА'}],value:'triangle'},
+    {id:'lfoTarget',options:[{v:'filter',l:'ФИЛЬТР'},{v:'pitch',l:'ТОН'}],value:'filter'}
+  ];
+ 
+  var values={};
+  KNOBS.forEach(function(k){values[k.id]=k.value;});
+  BUTTON_GROUPS.forEach(function(g){values[g.id]=g.value;});
+ 
+  var ctx=null, audioReady=false;
+  var osc1,osc2,lfoOsc,noiseSource,oscMixGain1,oscMixGain2,noiseGain,filterNode,ampEnvGain,masterGain,lfoGain,analyser,scopeData;
+  var heldNotes=[];
+  var keyEls={};
+ 
+  function makeNoiseBuffer(c){
+    var len=c.sampleRate*2;
+    var buf=c.createBuffer(1,len,c.sampleRate);
+    var d=buf.getChannelData(0);
+    for(var i=0;i<len;i++){ d[i]=Math.random()*2-1; }
+    return buf;
+  }
+ 
+  function updateLfoGainScale(){
+    if(!audioReady) return;
+    var depth=values.lfoDepth;
+    lfoGain.gain.value = values.lfoTarget==='filter' ? depth*30 : depth;
+  }
+ 
+  function applyParam(id,val){
+    values[id]=val;
+    if(!audioReady) return;
+    switch(id){
+      case 'osc1Tune': osc1.detune.value=val; break;
+      case 'osc2Detune': osc2.detune.value=val*100; break;
+      case 'oscMix': oscMixGain1.gain.value=1-val/100; oscMixGain2.gain.value=val/100; break;
+      case 'noiseLevel': noiseGain.gain.value=(val/100)*0.3; break;
+      case 'cutoff': filterNode.frequency.value=val; break;
+      case 'resonance': filterNode.Q.value=val; break;
+      case 'lfoRate': lfoOsc.frequency.value=val; break;
+      case 'lfoDepth': updateLfoGainScale(); break;
+      case 'masterVol': masterGain.gain.value=val/100; break;
+    }
+  }
+ 
+  function applyButtonParam(id,val){
+    values[id]=val;
+    if(!audioReady) return;
+    switch(id){
+      case 'osc1Wave': osc1.type=val; break;
+      case 'osc2Wave': osc2.type=val; break;
+      case 'filterMode': filterNode.type=val; break;
+      case 'lfoWave': lfoOsc.type=val; break;
+      case 'lfoTarget':
+        try{ lfoGain.disconnect(); }catch(e){}
+        if(val==='filter'){ lfoGain.connect(filterNode.frequency); }
+        else { lfoGain.connect(osc1.detune); lfoGain.connect(osc2.detune); }
+        updateLfoGainScale();
+        break;
+    }
+  }
+ 
+  function buildGraph(){
+    ctx=new (window.AudioContext||window.webkitAudioContext)();
+    osc1=ctx.createOscillator();
+    osc2=ctx.createOscillator();
+    lfoOsc=ctx.createOscillator();
+    noiseSource=ctx.createBufferSource();
+    noiseSource.buffer=makeNoiseBuffer(ctx);
+    noiseSource.loop=true;
+ 
+    oscMixGain1=ctx.createGain();
+    oscMixGain2=ctx.createGain();
+    noiseGain=ctx.createGain();
+    filterNode=ctx.createBiquadFilter();
+    ampEnvGain=ctx.createGain();
+    ampEnvGain.gain.value=0;
+    masterGain=ctx.createGain();
+    lfoGain=ctx.createGain();
+    analyser=ctx.createAnalyser();
+    analyser.fftSize=1024;
+    scopeData=new Uint8Array(analyser.fftSize);
+ 
+    osc1.connect(oscMixGain1); oscMixGain1.connect(filterNode);
+    osc2.connect(oscMixGain2); oscMixGain2.connect(filterNode);
+    noiseSource.connect(noiseGain); noiseGain.connect(filterNode);
+    filterNode.connect(ampEnvGain);
+    ampEnvGain.connect(masterGain);
+    masterGain.connect(analyser);
+    analyser.connect(ctx.destination);
+    lfoOsc.connect(lfoGain);
+ 
+    osc1.start(); osc2.start(); lfoOsc.start(); noiseSource.start();
+    audioReady=true;
+ 
+    KNOBS.forEach(function(k){applyParam(k.id, values[k.id]);});
+    BUTTON_GROUPS.forEach(function(g){applyButtonParam(g.id, values[g.id]);});
+  }
+ 
+  function triggerVoice(freq){
+    var t=ctx.currentTime;
+    osc1.frequency.setTargetAtTime(freq,t,0.005);
+    osc2.frequency.setTargetAtTime(freq,t,0.005);
+ 
+    var a=values.aegAttack, d=values.aegDecay, s=values.aegSustain/100;
+    ampEnvGain.gain.cancelScheduledValues(t);
+    ampEnvGain.gain.setValueAtTime(ampEnvGain.gain.value,t);
+    ampEnvGain.gain.linearRampToValueAtTime(1,t+a);
+    ampEnvGain.gain.linearRampToValueAtTime(s,t+a+d);
+ 
+    var fa=values.fegAttack, fd=values.fegDecay, famt=values.fegAmount;
+    var base=values.cutoff;
+    var peak=Math.min(base+famt*60,14000);
+    filterNode.frequency.cancelScheduledValues(t);
+    filterNode.frequency.setValueAtTime(filterNode.frequency.value,t);
+    filterNode.frequency.linearRampToValueAtTime(peak,t+fa);
+    filterNode.frequency.linearRampToValueAtTime(base,t+fa+fd);
+  }
+ 
+  function releaseVoice(){
+    var t=ctx.currentTime;
+    var r=values.aegRelease;
+    ampEnvGain.gain.cancelScheduledValues(t);
+    ampEnvGain.gain.setValueAtTime(ampEnvGain.gain.value,t);
+    ampEnvGain.gain.linearRampToValueAtTime(0,t+r);
+  }
+ 
+  function setKeyActive(noteId,on){
+    var el=keyEls[noteId];
+    if(el) el.classList.toggle('active',on);
+  }
+ 
+  function noteOn(noteId){
+    if(!audioReady || !ctx || ctx.state!=='running') return;
+    if(heldNotes.indexOf(noteId)!==-1) return;
+    heldNotes.push(noteId);
+    triggerVoice(freqOf(noteId));
+    setKeyActive(noteId,true);
+  }
+ 
+  function noteOff(noteId){
+    var idx=heldNotes.indexOf(noteId);
+    if(idx===-1) return;
+    heldNotes.splice(idx,1);
+    setKeyActive(noteId,false);
+    if(heldNotes.length>0){
+      triggerVoice(freqOf(heldNotes[heldNotes.length-1]));
+    } else if(audioReady && ctx && ctx.state==='running'){
+      releaseVoice();
+    }
+  }
+ 
+  function updateKnobVisual(el,spec,val){
+    var frac;
+    if(spec.log){ frac=Math.log(val/spec.min)/Math.log(spec.max/spec.min); }
+    else { frac=(val-spec.min)/(spec.max-spec.min); }
+    frac=Math.max(0,Math.min(1,frac));
+    var deg=-135+frac*270;
+    el.querySelector('.knob-indicator').style.transform='rotate('+deg+'deg)';
+    el.querySelector('.knob-value').textContent=spec.fmt(val);
+  }
+ 
+  function buildKnobEl(spec){
+    var wrap=document.createElement('div');
+    wrap.className='knob';
+    wrap.innerHTML='<div class="knob-cap"><div class="knob-indicator"></div></div><div class="knob-label">'+spec.label+'</div><div class="knob-value"></div>';
+    var cap=wrap.querySelector('.knob-cap');
+    updateKnobVisual(wrap,spec,values[spec.id]);
+ 
+    var dragging=false, startY=0, startVal=0;
+    cap.addEventListener('pointerdown',function(e){
+      e.preventDefault();
+      dragging=true;
+      startY=e.clientY;
+      startVal=values[spec.id];
+      try{ cap.setPointerCapture(e.pointerId); }catch(err){}
+    });
+    cap.addEventListener('pointermove',function(e){
+      if(!dragging) return;
+      var deltaY=startY-e.clientY;
+      var nv;
+      if(spec.log){
+        var sf=Math.log(startVal/spec.min)/Math.log(spec.max/spec.min);
+        var f=sf+deltaY/140;
+        f=Math.max(0,Math.min(1,f));
+        nv=spec.min*Math.pow(spec.max/spec.min,f);
+      } else {
+        nv=startVal+(deltaY/140)*(spec.max-spec.min);
+        nv=Math.max(spec.min,Math.min(spec.max,nv));
+      }
+      if(spec.step){ nv=Math.round(nv/spec.step)*spec.step; }
+      updateKnobVisual(wrap,spec,nv);
+      applyParam(spec.id,nv);
+    });
+    function endDrag(){ dragging=false; }
+    cap.addEventListener('pointerup',endDrag);
+    cap.addEventListener('pointercancel',endDrag);
+    return wrap;
+  }
+ 
+  function renderKnobs(){
+    KNOBS.forEach(function(spec){
+      var container=document.querySelector('.knob-row[data-group-target="'+spec.group+'"]');
+      if(container) container.appendChild(buildKnobEl(spec));
+    });
+  }
+ 
+  function renderButtonGroups(){
+    BUTTON_GROUPS.forEach(function(g){
+      var container=document.querySelector('.btn-row[data-group-target="'+g.id+'"]');
+      if(!container) return;
+      g.options.forEach(function(opt){
+        var btn=document.createElement('button');
+        btn.type='button';
+        btn.className='pbtn'+(opt.v===values[g.id]?' active':'');
+        btn.textContent=opt.l;
+        btn.addEventListener('click',function(){
+          var siblings=container.querySelectorAll('.pbtn');
+          for(var i=0;i<siblings.length;i++){ siblings[i].classList.remove('active'); }
+          btn.classList.add('active');
+          applyButtonParam(g.id,opt.v);
+        });
+        container.appendChild(btn);
+      });
+    });
+  }
+ 
+  function buildKeyboard(){
+    var kb=document.getElementById('keyboard');
+    var whiteW=32, blackW=20;
+    var whiteCount=0;
+    for(var oct=3;oct<=5;oct++){
+      for(var i=0;i<12;i++){
+        (function(oct,i){
+          var name=NOTE_NAMES[i];
+          var isBlack=name.indexOf('#')!==-1;
+          var noteId=name+oct;
+          var el=document.createElement('div');
+          el.className='key '+(isBlack?'black':'white');
+          el.dataset.note=noteId;
+          if(!isBlack){
+            el.style.left=(whiteCount*whiteW)+'px';
+            kb.appendChild(el);
+            whiteCount++;
+          } else {
+            el.style.left=(whiteCount*whiteW-blackW/2)+'px';
+            kb.appendChild(el);
+          }
+          keyEls[noteId]=el;
+          el.addEventListener('pointerdown',function(e){
+            e.preventDefault();
+            try{ el.setPointerCapture(e.pointerId); }catch(err){}
+            noteOn(noteId);
+          });
+          el.addEventListener('pointerup',function(){ noteOff(noteId); });
+          el.addEventListener('pointerleave',function(){ noteOff(noteId); });
+          el.addEventListener('pointercancel',function(){ noteOff(noteId); });
+        })(oct,i);
+      }
+    }
+    kb.style.width=(whiteCount*whiteW)+'px';
+  }
+ 
+  var KEY_MAP={
+    'KeyA':'C4','KeyW':'C#4','KeyS':'D4','KeyE':'D#4','KeyD':'E4',
+    'KeyF':'F4','KeyT':'F#4','KeyG':'G4','KeyY':'G#4','KeyH':'A4',
+    'KeyU':'A#4','KeyJ':'B4','KeyK':'C5'
+  };
+  var heldPhysical={};
+  document.addEventListener('keydown',function(e){
+    if(heldPhysical[e.code]) return;
+    var note=KEY_MAP[e.code];
+    if(!note) return;
+    heldPhysical[e.code]=true;
+    noteOn(note);
+  });
+  document.addEventListener('keyup',function(e){
+    delete heldPhysical[e.code];
+    var note=KEY_MAP[e.code];
+    if(note) noteOff(note);
+  });
+ 
+  function setPoweredUI(on){
+    document.querySelector('.synth-panel').classList.toggle('powered-off',!on);
+    document.getElementById('led').classList.toggle('lit',on);
+  }
+ 
+  document.getElementById('powerBtn').addEventListener('click', function(){
+    var firstTime=!ctx;
+    if(firstTime){ buildGraph(); }
+    if(!firstTime && ctx.state==='running'){
+      ctx.suspend();
+      heldNotes=[];
+      setPoweredUI(false);
+      return;
+    }
+    ctx.resume().then(function(){
+      var vol=values.masterVol/100;
+      masterGain.gain.cancelScheduledValues(ctx.currentTime);
+      masterGain.gain.setValueAtTime(0,ctx.currentTime);
+      masterGain.gain.linearRampToValueAtTime(vol,ctx.currentTime+0.15);
+      setPoweredUI(true);
+    });
+  });
+ 
+  document.getElementById('scrollLeft').addEventListener('click',function(){
+    document.getElementById('keyboardWrapper').scrollBy({left:-150,behavior:'smooth'});
+  });
+  document.getElementById('scrollRight').addEventListener('click',function(){
+    document.getElementById('keyboardWrapper').scrollBy({left:150,behavior:'smooth'});
+  });
+ 
+  var scopeCanvas=document.getElementById('scope');
+  var scopeCtx=scopeCanvas.getContext('2d');
+  function resizeScope(){
+    scopeCanvas.width=scopeCanvas.clientWidth*2;
+    scopeCanvas.height=scopeCanvas.clientHeight*2;
+  }
+  window.addEventListener('resize',resizeScope);
+ 
+  function drawScope(){
+    requestAnimationFrame(drawScope);
+    var W=scopeCanvas.width, H=scopeCanvas.height;
+    scopeCtx.fillStyle='#0a0f0a';
+    scopeCtx.fillRect(0,0,W,H);
+    if(!audioReady || !ctx || ctx.state!=='running') return;
+    analyser.getByteTimeDomainData(scopeData);
+    scopeCtx.lineWidth=2;
+    scopeCtx.strokeStyle='#4dff6a';
+    scopeCtx.shadowColor='#4dff6a';
+    scopeCtx.shadowBlur=6;
+    scopeCtx.beginPath();
+    var slice=W/scopeData.length;
+    var x=0;
+    for(var i=0;i<scopeData.length;i++){
+      var v=scopeData[i]/128.0;
+      var y=(v*H)/2;
+      if(i===0) scopeCtx.moveTo(x,y); else scopeCtx.lineTo(x,y);
+      x+=slice;
+    }
+    scopeCtx.stroke();
+  }
+ 
+  renderKnobs();
+  renderButtonGroups();
+  buildKeyboard();
+  resizeScope();
+  requestAnimationFrame(drawScope);
+})();
+</script>
+</body>
+</html>
